@@ -1,6 +1,6 @@
 {
 "format":1,
-"version":1,
+"version":2,
 "updated":"2026-12-28",
 "tiers":[["Edge", ["Networking & CDN", "Load Balancing", "API Design"]], ["Services", ["Microservices", "Caching", "Messaging & Queues"]], ["Data", ["Choosing a Database", "Database Internals", "Replication & Sharding", "CAP & Consistency"]], ["Across every layer", ["Scaling", "Reliability & Monitoring", "Security"]], ["Interview rounds", ["HLD Case Studies", "LLD & Design Patterns"]]],
 "questions":[
@@ -503,7 +503,9 @@
 {"i": 497, "l": "H", "t": "HLD Case Studies", "q": "Best feed strategy when some users have millions of followers?", "o": ["Hybrid fan-out", "Full table scan", "Fan-out on write", "Email delivery"], "a": 0, "h": "Mix push and pull.", "n": "feed"},
 {"i": 498, "l": "H", "t": "HLD Case Studies", "q": "Which algorithm estimates unique visitors using tiny memory?", "o": ["MapReduce", "Bloom filter", "HyperLogLog", "Quicksort"], "a": 2, "h": "Its name mentions logarithms.", "n": "count"},
 {"i": 499, "l": "H", "t": "HLD Case Studies", "q": "Which structure estimates item frequency for trending topics?", "o": ["Count-Min Sketch", "Merkle tree", "Bloom filter", "HyperLogLog"], "a": 0, "h": "A grid of counters, where you take the smallest value.", "n": "count"},
-{"i": 500, "l": "H", "t": "HLD Case Studies", "q": "Google Docs-style concurrent editing commonly uses which technique?", "o": ["Operational transformation", "Two-phase commit", "Last write wins", "Pessimistic locking"], "a": 0, "h": "Often shortened to OT.", "n": "collab"}
+{"i": 500, "l": "H", "t": "HLD Case Studies", "q": "Google Docs-style concurrent editing commonly uses which technique?", "o": ["Operational transformation", "Two-phase commit", "Last write wins", "Pessimistic locking"], "a": 0, "h": "Often shortened to OT.", "n": "collab"},
+{"i": 501, "l": "E", "t": "Caching", "q": "Which Redis command sets a key's expiry time?", "o": ["RENAME", "APPEND", "EXPIRE", "PING"], "a": 2, "h": "Milk packets carry a date for this.", "n": "cachebasic"},
+{"i": 502, "l": "M", "t": "Caching", "q": "Storing a \"not found\" result in the cache is called?", "o": ["Write-back caching", "Negative caching", "Edge caching", "Lazy caching"], "a": 1, "h": "The opposite of positive.", "n": "cachefail"}
 ],
 "notes":{
 "scale":{"t": "Vertical vs horizontal scaling", "f": [["More users"], ["Bigger server", "More servers"]], "p": ["Vertical scaling (scale up) means a bigger machine. It is simple, but there is a largest machine you can buy, and upgrades often need a restart.", "Horizontal scaling (scale out) means more machines behind a load balancer. It grows much further and survives one machine dying.", "In interviews, start with one server, scale up while it is cheap, then scale out and explain what must become stateless."]},
