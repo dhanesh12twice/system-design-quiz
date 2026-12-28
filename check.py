@@ -16,6 +16,14 @@ for q in d["questions"]:
     if not (isinstance(q["a"],int) and 0<=q["a"]<len(q["o"])): e.append(f"{i}: answer")
     if not q.get("h") or not q.get("t"): e.append(f"{i}: hint or topic missing")
     if q.get("n") not in d["notes"]: e.append(f"{i}: note {q.get('n')} missing")
+b=d.get("book")
+if b:
+    secs=[k for c in b["chapters"] for k in c["s"]]
+    if len(secs)!=len(set(secs)) or set(secs)!=set(b["text"]): e.append("book: contents list and texts do not match")
+    if {c["t"] for c in b["chapters"]}-{q["t"] for q in d["questions"]}: e.append("book: a chapter has no questions")
+    for k,v in b["text"].items():
+        if not v["p"] or any(not p.strip() or p.count("**")%2 for p in v["p"]): e.append(f"book {k}: empty paragraph or open bold mark")
+        if k not in d["notes"] and not v.get("t"): e.append(f"book {k}: no title")
 if len(sys.argv)>1:
     old=json.load(open(sys.argv[1]))
     if d["version"]<=old["version"]: e.append("version must go up, or phones will ignore the file")

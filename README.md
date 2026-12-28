@@ -1,20 +1,26 @@
-# system-design-quiz
+# System Design Quiz
 
-Questions for the System Design Quiz Android app. The app reads `questions.json` from the `main` branch each time it opens, so a change here reaches the phone without a new APK.
+A system design book with a quiz for every chapter: https://dhanesh12twice.github.io/system-design-quiz/
+
+`questions.json` holds the questions, hints, notes and the book. The web app and the Android app read it each time they open, so a change here reaches them without a new release.
 
 To change something:
 
-1. Edit `questions.json`. Keep each question's `i` (id) the same, because saved progress uses it.
-2. Raise `version` by 1 and set `updated` to today. The app ignores a file whose version has not gone up.
+1. Edit `questions.json`. Keep each question's `i` (id) and each book section's key the same, because saved progress uses them.
+2. Raise `version` by 1 and set `updated` to today. The apps ignore a file whose version has not gone up.
 3. Run `python3 check.py` and push to `main`.
 
-| Field | Meaning |
+| Field of a question | Meaning |
 | --- | --- |
 | `i` | id |
 | `l` | level: E, M or H |
-| `t` | topic |
+| `t` | topic, the same as the chapter title |
 | `q` | question, up to 15 words |
 | `o` | four options, up to 3 words each |
 | `a` | position of the right answer, counted from 0 |
 | `h` | hint |
-| `n` | key of its "More to know" text in `notes` |
+| `n` | key of its "More to know" note and its book section |
+
+In `book`, `chapters` is the contents list and `text` holds each section: `p` is its paragraphs (`**bold**`, and `- ` starts a list item), `say` is the interview tip.
+
+The other files are the web app: `index.html` (screens and logic), `data.js` (a copy of the questions for the first start), `config.js`, `sw.js` (offline use), `manifest.webmanifest`, `fonts` and `icons`.

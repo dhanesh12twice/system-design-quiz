@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>System design quiz</title>
+<meta name="claude:search" content="A system design interview app with two parts: a 15-chapter book on the left, and a multiple-choice quiz of about 500 questions in three levels. Read a chapter, take its quiz, open a hint, or flip a card for more. Sky blue and white, with progress saved on the device. Also: HLD and LLD guide, textbook, practice test.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Outfit;src:url(fonts/outfit.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:light;--bg:#fff;--ink:#10223a;--soft:#4d5e74;--line:#c5d3e0;--sky:#4fb3e8;--onsky:#10223a;--pale:#e6f4fc;--hot:#ff7a1a;--ok:#0b7a53;--okbg:#e0f4ea;--no:#b92c22;--nobg:#fde8e5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1726;--ink:#eaf3fb;--soft:#a5b8cb;--line:#2c435c;--sky:#17496b;--onsky:#eaf3fb;--pale:#132a40;--ok:#6fdcae;--okbg:#0f3a30;--no:#ff9f95;--nobg:#45201f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1726;--ink:#eaf3fb;--soft:#a5b8cb;--line:#2c435c;--sky:#17496b;--onsky:#eaf3fb;--pale:#132a40;--ok:#6fdcae;--okbg:#0f3a30;--no:#ff9f95;--nobg:#45201f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+.in{width:100%;max-width:1040px;margin:0 auto;padding-inline:max(16px,3vw)}
+.go{background:var(--hot);color:#10223a;font-weight:650;border-radius:12px;padding:12px 22px}
+.line{border:2px solid var(--line);border-radius:12px;padding:9px 16px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#toc{background:var(--pale);padding:22px 16px 40px}
+#toc h2{font-size:28px}
+#toc>p{margin:6px 0 8px;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums}
+#toc .go{width:100%;margin:16px 0 12px;line-height:1.3;text-align:left;padding:11px 16px}
+#toc .go small{display:block;font-size:14px;font-weight:500}
+#find{width:100%;min-height:46px;font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:8px 14px}
+#find::placeholder{color:var(--soft);opacity:1}
+#list{margin-top:12px}
+#list details{border:0;border-bottom:1.5px solid var(--line)}
+#list summary{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:12px 2px;list-style:none;line-height:1.3}
+#list summary::-webkit-details-marker{display:none}
+#list summary small{flex:none;color:var(--soft);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums}
+.sec{display:flex;gap:10px;width:100%;text-align:left;font-size:15px;line-height:1.35;padding:10px 8px;border-radius:10px;align-items:flex-start}
+.sec:hover{background:var(--bg)}
+.sec[aria-current=true]{background:var(--bg);font-weight:650}
+.sec i{flex:none;width:16px;height:16px;margin-top:2px;border:2px solid var(--soft);border-radius:50%}
+.sec.read i{background:var(--ok);border-color:var(--ok)}
+.sec small{display:block;color:var(--soft);font-size:13px;font-weight:500}
+#list details>div{padding-bottom:10px}
+#tabs{background:var(--sky);color:var(--onsky);padding-top:14px}
+#tabs .seg button{flex:1}
+@media(min-width:680px){
+  body{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+  body.side{grid-template-columns:clamp(236px,30vw,320px) minmax(0,1fr)}
+  #toc{position:sticky;top:0;height:100dvh;overflow-y:auto}
+  body.side #toc[hidden]{display:block!important}
+  body:not(.side) #toc{display:none}
+  #tabs{display:none}
+}
+</style>
+<div id="tabs" hidden><div class="in"><div class="seg"><button id="tq">Quiz</button><button id="tb">Book</button></div></div></div>
+<nav id="toc" aria-label="Book contents" hidden>
+  <h2>The book</h2>
+  <p id="bstat"></p>
+  <span class="bar"><i id="bbar"></i></span>
+  <button class="go" id="cread"></button>
+  <input id="find" type="search" placeholder="Search the book" aria-label="Search the book" autocomplete="off">
+  <div id="list"></div>
+</nav>
+
+<style>
+#home header{background:var(--sky);color:var(--onsky);padding-block:28px 26px}
+#home h1{font-size:clamp(32px,6vw,48px)}
+#stat{margin:8px 0 20px;font-variant-numeric:tabular-nums}
+.pick{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0 0 6px;font-size:14px;font-weight:600}
+.seg{display:flex;background:var(--bg);color:var(--ink);border-radius:12px;padding:3px}
+.seg button{padding:6px 14px;border-radius:9px;font-size:15px;font-weight:550}
+.seg button[aria-pressed=true]{background:#10223a;color:#fff}
+:root[data-theme=dark] .seg button[aria-pressed=true]{background:#eaf3fb;color:#10223a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg button[aria-pressed=true]{background:#eaf3fb;color:#10223a}}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.acts .line{border-color:currentColor}
+#map{padding-block:26px 40px}
+#map h2{font-size:22px}
+#map>p{margin:4px 0 18px;color:var(--soft)}
+.tier{position:relative;border:2px solid var(--line);border-radius:18px;padding:12px;margin-bottom:26px}
+.tier:not(:last-child)::after{content:"";position:absolute;left:50%;top:100%;height:26px;border-left:3px solid var(--sky);margin-left:-1px}
+.tier h3{font-size:15px;color:var(--soft);margin:0 2px 10px;font-weight:550}
+.nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:10px}
+.node{display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;background:var(--pale);border-radius:12px;padding:12px;font-weight:600;line-height:1.25;min-height:88px;transition:background .15s}
+.node:hover{background:color-mix(in srgb,var(--sky) 40%,var(--bg))}
+.node small{display:block;font-weight:500;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;margin-bottom:5px}
+.bar{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--hot);border-radius:3px}
+.tier{container-type:inline-size}@container(max-width:470px){.nodes{grid-template-columns:1fr 1fr}.node:last-child:nth-child(odd){grid-column:1/-1}}
+#upd p{margin:0 0 10px;color:var(--soft)}
+#reset{color:var(--soft);font-size:14px;text-decoration:underline;padding:0;margin-top:14px}
+</style>
+<main id="home">
+  <header><div class="in">
+    <h1>System design quiz</h1>
+    <p id="stat"></p>
+    <div class="pick">
+      <fieldset><legend>Level</legend><div class="seg" id="lvl"></div></fieldset>
+      <fieldset><legend>Questions</legend><div class="seg" id="cnt"></div></fieldset>
+    </div>
+    <div class="acts">
+      <button class="go" id="mix">Start mixed quiz</button>
+      <button class="line" id="cont">Continue quiz</button>
+      <button class="line" id="wrong"></button>
+    </div>
+  </div></header>
+  <section id="map" class="in">
+    <h2>Or pick one part of the system</h2>
+    <p>Follow a request from the user down to the data.</p>
+    <div id="tiers"></div>
+    <div id="upd"><p id="src" role="status"></p><button class="line" id="chk">Check for new questions</button></div>
+    <button id="reset">Clear my quiz progress</button>
+  </section>
+</main>
+
+<style>
+#quiz{min-height:100dvh;display:flex;flex-direction:column}
+.top{background:var(--sky);color:var(--onsky)}
+.top .in{display:flex;align-items:center;gap:12px;padding-block:8px}
+.top button{width:44px;margin-left:-10px;display:grid;place-items:center;flex:none}
+.top .bar{flex:1;height:8px;border-radius:4px;background:color-mix(in srgb,var(--onsky) 22%,transparent)}
+.top span{font-weight:600;font-variant-numeric:tabular-nums}
+.stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding-block:20px 24px;align-items:start}
+#tag{color:var(--soft);font-size:14px;margin:0 0 8px}
+#q{font-size:clamp(23px,3.4vw,30px);line-height:1.2;min-height:2.4em}
+#opts{display:grid;gap:10px;margin:18px 0 14px}
+#opts button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:550;font-size:17px;min-height:56px}
+#opts b{flex:none;width:28px;height:28px;border-radius:8px;background:var(--pale);display:grid;place-items:center;font-size:14px}
+#opts button:not(:disabled):hover{border-color:var(--sky)}
+#opts button:disabled{cursor:default;color:inherit;opacity:.6}
+#opts .right:disabled{border-color:var(--ok);background:var(--okbg);opacity:1}
+#opts .bad:disabled{border-color:var(--no);background:var(--nobg);opacity:1}
+#opts em{margin-left:auto;font-style:normal;font-size:14px;font-weight:650}
+.right em{color:var(--ok)}.bad em{color:var(--no)}
+.help{display:flex;gap:10px}
+.help button{flex:1;padding-inline:10px}
+#hint{margin:12px 0 0;background:var(--pale);border-radius:12px;padding:12px 14px}
+#next{display:block;width:100%;margin-top:16px;min-height:52px}
+.more{border-radius:18px;perspective:1400px}
+.cover{width:100%;min-height:340px;background:var(--sky);color:var(--onsky);border-radius:18px;padding:22px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;align-items:flex-start}
+.cover strong{font:600 28px/1.1 Outfit,sans-serif}
+.cover span{display:block;margin-top:8px}
+.cover u{text-decoration:none;border:2px solid currentColor;border-radius:12px;padding:9px 16px;font-weight:600}
+.note{border:2px solid var(--sky);border-radius:18px;padding:18px;background:var(--bg);animation:flip .38s ease-out}
+@keyframes flip{from{transform:rotateY(-88deg)}to{transform:none}}
+.note h2{font-size:23px;margin-bottom:14px}
+.note p{margin:0 0 10px;font-size:15.5px}
+.note .line{width:100%;margin-top:6px}
+.flow{background:var(--pale);border-radius:12px;padding:14px 10px;margin-bottom:14px;text-align:center}
+.flow div{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.flow div+div{margin-top:20px;position:relative}
+.flow div+div::before{content:"";position:absolute;left:50%;top:-17px;height:9px;border-left:2px solid var(--ink)}
+.flow div+div::after{content:"";position:absolute;left:50%;top:-9px;margin-left:-4px;border:5px solid transparent;border-top-color:var(--ink);border-bottom:0}
+.flow span{background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:4px 10px;font-size:14px;font-weight:550}
+.sim{margin-bottom:14px}
+.sim h3{font-size:17px;margin-bottom:8px}
+.sim .algo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sim .algo button{border:2px solid var(--line);border-radius:10px;font-size:14px;font-weight:600;padding:4px 6px}
+.sim .algo [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sim .srv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 8px}
+.sim .srv div{border:1.5px solid var(--line);border-radius:10px;padding:8px;font-size:13px;font-weight:600;min-height:112px}
+.sim .srv p{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+.sim i{font-style:normal;background:var(--hot);color:#10223a;border-radius:6px;padding:1px 6px;font-size:13px}
+@media(min-width:680px){
+  .stage{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  #more,.note [data-flip]{display:none}
+}
+@media(max-width:679px){
+  .cover{display:none}
+  .stage:not(.flip) .more{display:none}
+  .stage.flip .front{display:none}
+}
+</style>
+<main id="quiz" hidden>
+  <div class="top"><div class="in">
+    <button id="back" aria-label="Back to home"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="bar"><i id="pbar"></i></span><span id="pos"></span>
+  </div></div>
+  <div class="stage in" id="stage">
+    <section class="front">
+      <p id="tag"></p>
+      <h2 id="q" tabindex="-1"></h2>
+      <div id="opts"></div>
+      <div class="help">
+        <button class="line" id="hintb" aria-expanded="false" aria-controls="hint">Hint</button>
+        <button class="line" id="more">More to know</button>
+      </div>
+      <p id="hint" hidden></p>
+      <p id="say" role="status" style="position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden"></p>
+      <button class="go" id="next" hidden></button>
+    </section>
+    <aside class="more" id="card" aria-label="More to know"></aside>
+  </div>
+</main>
+
+<style>
+#read header{background:var(--sky);color:var(--onsky);padding-block:26px 28px}
+#read h1{font-size:clamp(32px,5.4vw,48px)}
+#read header p{margin:0 0 6px;max-width:60ch}
+#read header h1+p{margin:12px 0 0;font-size:18px}
+.rbar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1.5px solid var(--line)}
+.rbar .in{display:flex;align-items:center;gap:6px;padding-block:4px}
+.rbar button{font-weight:600;font-size:15px;padding:6px 10px;border-radius:10px}
+.rbar button:hover{background:var(--pale)}.rbar button:disabled{opacity:.35;cursor:default}
+.rbar span{flex:1;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:679px){#rc{visibility:hidden}}
+#less,#bigger{min-width:44px}
+#txt{font-size:var(--fs,17px);line-height:1.68;padding-block:6px 20px}
+#txt section{padding-top:30px;scroll-margin-top:40px}
+#txt section+section{border-top:1.5px solid var(--line);margin-top:34px}
+#txt h2{font-size:1.6em;margin-bottom:14px}
+#txt p,#txt ul{margin:0 0 .95em;max-width:66ch}
+#txt ul{padding-left:1.2em}
+#txt li{margin-bottom:.4em;padding-left:.2em}
+#txt li::marker{color:var(--soft)}
+#txt b{font-weight:680}
+#txt .flow,#txt .sim{max-width:560px;margin:4px 0 1.3em}
+#txt .flow{padding-block:18px}
+#txt .sim{border:2px solid var(--line);border-radius:14px;padding:14px;font-size:16px}
+#txt .sim p{margin-bottom:0}
+#txt .say{background:var(--okbg);border-radius:12px;padding:13px 16px;margin:1.2em 0 0}
+#txt .say strong{display:block;font-size:14px;color:var(--ok)}
+#rend{background:var(--pale);padding-block:28px 36px}
+#rend h2{font-size:26px}
+#rend p{margin:6px 0 0}
+@media(min-width:680px){#rtoc{display:none}}
+</style>
+<main id="read" hidden>
+  <div class="rbar"><div class="in">
+    <button id="rtoc">Contents</button><button id="rq">Back to quiz</button><span id="rc"></span>
+    <button id="less" aria-label="Smaller text">A−</button><button id="bigger" aria-label="Larger text" style="font-size:19px">A+</button>
+  </div></div>
+  <header><div class="in"><p id="rn"></p><h1 id="rt" tabindex="-1"></h1><p id="ri"></p></div></header>
+  <article id="txt" class="in"></article>
+  <section id="rend"><div class="in"><h2>End of this chapter</h2><p id="rs"></p>
+    <div class="acts"><button class="go" id="rquiz"></button><button class="line" id="rnext"></button></div></div></section>
+</main>
+
+<style>
+#done header{background:var(--sky);color:var(--onsky);padding-block:30px}
+#done h1{font-size:clamp(34px,7vw,52px)}
+#done header p{margin:6px 0 0}
+#miss{padding-block:24px 40px}
+#miss h2{font-size:22px;margin-bottom:6px}
+details{border-bottom:1.5px solid var(--line)}
+summary{padding:14px 0;cursor:pointer;font-weight:600}
+summary span{display:block;font-weight:500;font-size:15px;margin-top:4px}
+summary .y{color:var(--ok)}summary .n{color:var(--no)}
+details p{margin:0 0 10px;font-size:15.5px;max-width:68ch}
+</style>
+<main id="done" hidden>
+  <header><div class="in"><h1 id="score"></h1><p id="line"></p>
+    <div class="acts"><button class="go" id="again"></button><button class="line" id="homeb">Home</button></div></div></header>
+  <section id="miss" class="in"></section>
+</main>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let QUESTIONS,NOTES,TIERS,BOOK,VER,DATE,byId;
+const LV={A:'All',E:'Easy',M:'Medium',H:'Hard'};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('sdq:'+k))??d}catch{return d}};
+const save=(k,v)=>{try{localStorage.setItem('sdq:'+k,JSON.stringify(v))}catch{}};
+let P=load('progress',{}),cfg=load('cfg',{l:'A',n:10}),S=load('session',null),flipped=false,algo=0;
+
+// ---- Question updates: the app ships with a copy, then keeps the newest one it has downloaded
+const str=x=>typeof x==='string'&&x.trim()!=='';
+const valid=d=>!!d&&d.format===1&&validBook(d.book)&&Number.isInteger(d.version)&&Array.isArray(d.questions)&&d.questions.length>0&&!!d.notes&&Array.isArray(d.tiers)
+  &&new Set(d.questions.map(q=>q.i)).size===d.questions.length
+  &&d.tiers.every(t=>Array.isArray(t)&&str(t[0])&&Array.isArray(t[1])&&t[1].every(str))
+  &&Object.values(d.notes).every(n=>str(n.t)&&Array.isArray(n.f)&&n.f.every(f=>Array.isArray(f)&&f.every(str))&&Array.isArray(n.p)&&n.p.every(str))
+  &&d.questions.every(q=>Number.isInteger(q.i)&&LV[q.l]&&q.l!=='A'&&str(q.t)&&str(q.q)&&str(q.h)&&Array.isArray(q.o)&&q.o.length>1&&q.o.length<5&&q.o.every(str)&&Number.isInteger(q.a)&&q.a>=0&&q.a<q.o.length);
+const validBook=b=>!b||(Array.isArray(b.chapters)&&!!b.text&&b.chapters.every(c=>str(c.t)&&str(c.i)&&Array.isArray(c.s)&&c.s.length&&c.s.every(k=>b.text[k]&&Array.isArray(b.text[k].p)&&b.text[k].p.every(str))));
+let waiting=null,note='',busy=false,last=0;
+function use(d){
+  const old=byId;QUESTIONS=d.questions;NOTES=d.notes;BOOK=d.book??BUNDLE.book;VER=d.version;DATE=d.updated;byId=new Map(QUESTIONS.map(q=>[q.i,q]));
+  // Topics that are not on the map yet still get a place on it
+  const known=new Set(d.tiers.flatMap(t=>t[1])),has=new Set(QUESTIONS.map(q=>q.t)),extra=[...has].filter(t=>!known.has(t));
+  TIERS=d.tiers.map(([n,a])=>[n,a.filter(t=>has.has(t))]).filter(t=>t[1].length);if(extra.length)TIERS.push(['More topics',extra]);
+  if(!old)return 0;
+  // A reworded question or a new answer counts as not answered yet
+  const ch=new Set(QUESTIONS.filter(q=>{const o=old.get(q.i);return !o||o.q!==q.q||o.o[o.a]!==q.o[q.a]}).map(q=>q.i));
+  for(const i of ch)delete P[i];save('progress',P);
+  if(S&&S.ids.some(i=>!byId.has(i)||JSON.stringify(old.get(i)?.o)!==JSON.stringify(byId.get(i).o)||ch.has(i))){S=null;save('session',S)}
+  return ch.size;
+}
+function applyWaiting(){if(!waiting)return;const n=use(waiting);waiting=null;note=n?`${n} new or changed question${n>1?'s':''}`:'Questions updated'}
+async function check(){
+  if(!SOURCE||busy)return;busy=true;last=Date.now();
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  try{
+    const r=await fetch(SOURCE+(SOURCE.includes('?')?'&':'?')+'t='+last,{cache:'no-store',signal:c.signal});
+    if(!r.ok)throw Error(r.status);
+    const d=await r.json();
+    if(!valid(d))note='The new file has a mistake, so your saved questions stay';
+    else if(d.version>(waiting?.version??VER)){save('data',d);waiting=d;note='New questions are ready'}
+    else if(!waiting)note='You have the latest questions';
+  }catch{note='Could not reach the server. Saved questions still work'}
+  clearTimeout(t);busy=false;
+  if(!$('home').hidden){const y=scrollY;home();scrollTo(0,y)}
+}
+{const c=load('data',null);use(c&&valid(c)&&c.version>BUNDLE.version?c:BUNDLE)}
+if(S&&!(Array.isArray(S.ids)&&S.ids.every((i,n)=>byId.has(i)&&S.ord[n]?.length===byId.get(i).o.length)))S=null;
+const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.floor(Math.random()*i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+let here=location.hash.slice(1),R=load('book',{read:{},last:null,size:0}),open=new Set();
+const phone=()=>innerWidth<680;
+// One view at a time. The address keeps up, so the browser's back button works.
+function show(v,h=v){
+  for(const x of['home','quiz','done','read','toc'])$(x).hidden=x!==v;
+  document.body.classList.toggle('side',v!=='quiz'&&v!=='done');
+  $('tabs').hidden=v!=='home'&&v!=='toc';$('tq').setAttribute('aria-pressed',v==='home');$('tb').setAttribute('aria-pressed',v==='toc');
+  if(!(h==='home'&&location.hash==='')&&location.hash.slice(1)!==h){here=h;location.hash=h}
+  if(v!=='quiz'&&v!=='done')toc();
+  scrollTo(0,0);
+}
+function route(h){
+  if(h.startsWith('read-')&&BOOK.text[h.slice(5)])read(h.slice(5));
+  else if(h==='toc'&&phone())show('toc');
+  else if(h==='quiz'&&S&&S.at<S.ids.length)ask();
+  else if(h==='done'&&S&&S.at>=S.ids.length)finish();
+  else home();
+}
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==here){here=h;route(h)}});
+const wrongIds=()=>Object.keys(P).filter(i=>P[i]===0&&byId.has(+i)).map(Number);
+
+function home(){
+  applyWaiting();
+  const mine=Object.keys(P).filter(i=>byId.has(+i)),seen=mine.length,ok=mine.filter(i=>P[i]).length,w=wrongIds().length;
+  $('stat').textContent=seen?`${seen} of ${QUESTIONS.length} answered, ${Math.round(ok/seen*100)}% correct`:`${QUESTIONS.length} questions for your next interview`;
+  $('lvl').innerHTML=Object.entries(LV).map(([k,t])=>`<button data-l="${k}" aria-pressed="${cfg.l===k}">${t}</button>`).join('');
+  $('cnt').innerHTML=[10,20,50].map(n=>`<button data-n="${n}" aria-pressed="${cfg.n===n}">${n}</button>`).join('');
+  $('wrong').hidden=!w;$('wrong').textContent=`Retry mistakes (${w})`;
+  $('cont').hidden=!(S&&S.at<S.ids.length);$('reset').hidden=!seen;$('reset').textContent='Clear my quiz progress';
+  $('tiers').innerHTML=TIERS.map(([t,a])=>`<div class="tier"><h3>${t}</h3><div class="nodes">${a.map(n=>{
+    const q=QUESTIONS.filter(q=>q.t===n&&(cfg.l==='A'||q.l===cfg.l)),d=q.filter(q=>P[q.i]).length;
+    return `<button class="node" data-t="${esc(n)}">${esc(n)}<span><small>${d} of ${q.length} correct</small><span class="bar"><i style="width:${d/(q.length||1)*100}%"></i></span></span></button>`}).join('')}</div></div>`).join('');
+  $('upd').hidden=!SOURCE;$('src').textContent=`Questions from ${new Date(DATE+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}.${note?' '+note+'.':''}`;
+  show('home');
+}
+// Unseen questions first, then earlier mistakes, then ones already correct.
+function start(pool,title){
+  const rank=q=>P[q.i]===undefined?0:P[q.i]?2:1;
+  const pickd=mix(pool).sort((a,b)=>rank(a)-rank(b)).slice(0,cfg.n);
+  S={title,ids:mix(pickd).map(q=>q.i),ord:[],ans:[],hint:false,at:0};
+  S.ord=S.ids.map(i=>mix(byId.get(i).o.map((_,k)=>k)));save('session',S);ask();
+}
+const pool=t=>QUESTIONS.filter(q=>(!t||q.t===t)&&(cfg.l==='A'||q.l===cfg.l));
+
+function ask(){
+  if(S.at>=S.ids.length)return finish();
+  const q=byId.get(S.ids[S.at]),a=S.ans[S.at],o=S.ord[S.at],did=a!==undefined;
+  flipped=false;
+  $('pos').textContent=`${S.at+1} / ${S.ids.length}`;$('pbar').style.width=(S.at+(did?1:0))/S.ids.length*100+'%';
+  $('tag').textContent=`${q.t} · ${LV[q.l]}`;$('q').textContent=q.q;
+  $('opts').innerHTML=o.map((k,i)=>{const c=!did?'':k===q.a?'right':k===a?'bad':'';
+    return `<button data-k="${k}" class="${c}" ${did?'disabled':''}><b>${'ABCD'[i]}</b>${esc(q.o[k])}${c?`<em>${c==='right'?'Correct':'Your answer'}</em>`:''}</button>`}).join('');
+  hint();$('next').hidden=!did;$('next').textContent=S.at+1<S.ids.length?'Next question':'See result';
+  card();show('quiz');
+}
+function hint(){const q=byId.get(S.ids[S.at]);$('hint').hidden=!S.hint;$('hint').textContent=q.h;$('hintb').textContent=S.hint?'Hide hint':'Hint';$('hintb').setAttribute('aria-expanded',S.hint)}
+function card(){
+  const q=byId.get(S.ids[S.at]),n=NOTES[q.n];$('card').hidden=!n;$('more').hidden=!n;if(!n){flipped=false;$('stage').classList.remove('flip');return}$('stage').classList.toggle('flip',flipped);
+  $('card').innerHTML=flipped?`<div class="note"><h2 tabindex="-1">${esc(n.t)}</h2><div class="flow">${n.f.map(s=>`<div>${s.map(x=>`<span>${esc(x.replace('<->','↔'))}</span>`).join('')}</div>`).join('')}</div>${q.n==='lbalgo'?'<div class="sim"></div>':''}${n.p.map(x=>`<p>${esc(x)}</p>`).join('')}<button class="line open" data-book="${q.n}">Read this in the book</button><button class="line" data-flip>Back to question</button></div>`
+  :`<button class="cover" data-flip><span><strong>More to know</strong><span>${esc(q.t)}. It may give the answer away.</span></span><u>Flip the card</u></button>`;
+  document.querySelectorAll('#card .sim').forEach(sim);
+}
+const flip=()=>{if(!NOTES[byId.get(S.ids[S.at]).n])return;flipped=!flipped;card();if(innerWidth<680)scrollTo(0,0);(flipped?$('card').querySelector('h2'):$('q')).focus({preventScroll:true})};
+function answer(k){
+  if(S.ans[S.at]!==undefined)return;
+  const q=byId.get(S.ids[S.at]),ok=k===q.a,keep=flipped;
+  S.ans[S.at]=k;P[q.i]=ok?1:0;save('progress',P);save('session',S);ask();
+  if(keep){flipped=true;card()}
+  $('say').textContent=ok?'Correct':`Not correct. The answer is ${q.o[q.a]}`;
+  $('next').focus({preventScroll:true});$('next').scrollIntoView({block:'nearest'});
+}
+function next(){S.at++;S.hint=false;save('session',S);ask()}
+function finish(){
+  const r=S.ids.map((i,n)=>[byId.get(i),S.ans[n]]),bad=r.filter(([q,a])=>a!==q.a),g=r.length-bad.length;
+  $('score').textContent=`${g} of ${r.length} correct`;$('line').textContent=S.title;
+  $('again').textContent=bad.length?'Retry these mistakes':'New quiz';
+  $('miss').innerHTML=bad.length?`<h2>Worth another look</h2>`+bad.map(([q,a])=>`<details><summary>${esc(q.q)}<span class="n">You chose ${esc(q.o[a])}</span><span class="y">Answer: ${esc(q.o[q.a])}</span></summary>${(NOTES[q.n]?.p||[]).map(p=>`<p>${esc(p)}</p>`).join('')}<button class="line" data-book="${q.n}" style="margin-bottom:14px">Read this in the book</button></details>`).join(''):'<h2>No mistakes this time</h2><p>Try a harder level or another part of the system.</p>';
+  show('done');
+}
+// ---- The book
+const rich=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+const flow=n=>n?`<div class="flow">${n.f.map(s=>`<div>${s.map(x=>`<span>${esc(x.replace('<->','↔'))}</span>`).join('')}</div>`).join('')}</div>`:'';
+const title=k=>BOOK.text[k].t||NOTES[k]?.t||k,chapOf=k=>BOOK.chapters.findIndex(c=>c.s.includes(k)),allSecs=()=>BOOK.chapters.flatMap(c=>c.s);
+const secBtn=(k,sub)=>`<button class="sec${R.read[k]?' read':''}" data-book="${k}" ${R.last===k&&here.startsWith('read-')?'aria-current="true"':''}><i></i><span>${esc(title(k))}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
+function toc(){
+  const all=allSecs(),done=all.filter(k=>R.read[k]).length,last=R.last&&BOOK.text[R.last]?R.last:null,go=last||all[0];
+  $('bstat').textContent=`${done} of ${all.length} sections read`;$('bbar').style.width=done/all.length*100+'%';
+  $('cread').innerHTML=last?`Continue reading<small>${esc(title(go))}</small>`:'Start reading';$('cread').dataset.book=go;
+  const q=$('find').value.trim().toLowerCase();
+  if(q){
+    const hit=all.map(k=>[title(k).toLowerCase().includes(q)?0:BOOK.text[k].p.join(' ').replaceAll('**','').toLowerCase().includes(q)?1:2,k]).filter(x=>x[0]<2).sort((a,b)=>a[0]-b[0]);
+    $('list').innerHTML=hit.length?hit.map(([,k])=>secBtn(k,BOOK.chapters[chapOf(k)].t)).join(''):'<p>Nothing found. Try one word, such as cache or lock.</p>';return}
+  $('list').innerHTML=BOOK.chapters.map((c,i)=>`<details data-c="${i}" ${open.has(i)?'open':''}><summary>${i+1}. ${esc(c.t)}<small>${c.s.filter(k=>R.read[k]).length}/${c.s.length}</small></summary><div>${c.s.map(k=>secBtn(k)).join('')}</div></details>`).join('');
+}
+let timers=new Map();
+// A section counts as read when its end has been on screen for a moment
+const seenEnd=new IntersectionObserver(es=>es.forEach(e=>{const k=e.target.dataset.end;clearTimeout(timers.get(k));
+  if(e.isIntersecting)timers.set(k,setTimeout(()=>{if($('read').hidden)return;R.last=k;if(!R.read[k]){R.read[k]=1;save('book',R);const y=$('toc').scrollTop;toc();$('toc').scrollTop=y}else save('book',R)},1200))}));
+// Scrolls only the contents list, never the page
+function keepInView(){const t=$('toc'),e=t.querySelector('[aria-current]');if(!e||phone())return;const a=e.getBoundingClientRect(),b=t.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)t.scrollTop+=a.top-b.top-b.height/3}
+// Marks the section on screen in the contents list
+const nowAt=new IntersectionObserver(es=>{const e=es.find(e=>e.isIntersecting);if(!e)return;const k=e.target.id.slice(2);
+  R.last=k;save('book',R);document.querySelectorAll('#list .sec').forEach(b=>b.dataset.book===k?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));keepInView()},{rootMargin:'-25% 0px -70%'});
+function read(k){
+  const i=chapOf(k),c=BOOK.chapters[i],t=c.s.map(k=>BOOK.text[k]),min=Math.max(1,Math.round(t.flatMap(x=>x.p).join(' ').split(' ').length/200)),nx=BOOK.chapters[i+1],n=pool(c.t).length;
+  R.last=k;save('book',R);open.add(i);here='read-'+k;
+  $('rn').textContent=`Chapter ${i+1} of ${BOOK.chapters.length}, about ${min} minutes`;$('rt').textContent=c.t;$('ri').textContent=c.i;
+  $('txt').innerHTML=c.s.map(k=>{const x=BOOK.text[k];let h='',ul=[];const shut=()=>{if(ul.length)h+=`<ul>${ul.map(l=>`<li>${rich(l)}</li>`).join('')}</ul>`;ul=[]};
+    x.p.forEach((p,j)=>{if(p.startsWith('- '))ul.push(p.slice(2));else{shut();h+=`<p>${rich(p)}</p>`}if(j===0){shut();h+=flow(NOTES[k])}});shut();
+    return `<section id="s-${k}"><h2>${esc(title(k))}</h2>${h}${k==='lbalgo'?'<div class="sim"></div>':''}${x.say?`<p class="say"><strong>In the interview</strong>${rich(x.say)}</p>`:''}<span data-end="${k}"></span></section>`}).join('');
+  document.querySelectorAll('#txt .sim').forEach(sim);
+  $('rs').textContent=n?`Now check what stayed with you. ${n} question${n>1?'s':''} on ${c.t}.`:'';
+  $('rquiz').hidden=!n;$('rquiz').textContent='Quiz this chapter';$('rquiz').onclick=()=>start(pool(c.t),c.t);
+  $('rnext').hidden=!nx;if(nx){$('rnext').textContent=`Next: ${nx.t}`;$('rnext').onclick=()=>read(nx.s[0])}
+  $('rq').hidden=!(S&&S.at<S.ids.length);size();
+  show('read','read-'+k);
+  seenEnd.disconnect();document.querySelectorAll('[data-end]').forEach(e=>seenEnd.observe(e));
+  $('rc').textContent=c.t;
+  nowAt.disconnect();document.querySelectorAll('#txt section').forEach(e=>nowAt.observe(e));
+  if(k!==c.s[0])$('s-'+k).scrollIntoView();
+  keepInView();
+}
+const SZ=['17px','19px','21px','15.5px'];
+const size=()=>{$('txt').style.setProperty('--fs',SZ[R.size]||SZ[0]);$('less').disabled=R.size===3;$('bigger').disabled=R.size===2};
+// Load balancer demo: nine requests, three servers. [client, time it stays open]
+const REQ=[['A',7],['B',1],['A',1],['C',2],['A',1],['B',6],['C',1],['A',1],['B',2]];
+const ALGO=[['Round robin','Each server gets the next request in turn.',i=>i%3],
+  ['Weighted','Server 1 is bigger, so it gets two turns in every four.',i=>[0,0,1,2][i%4]],
+  ['Least connections','Request 1 stays open for long, so server 1 is skipped until it is free.',null],
+  ['IP hash','Each client always lands on one server. Server 2 gets nobody here.',i=>({A:0,B:2,C:0})[REQ[i][0]]]];
+function sim(el){
+  const s=[[],[],[]],open=[];
+  REQ.forEach(([c,d],i)=>{let k;const f=ALGO[algo][2];
+    if(f)k=f(i);else{const n=[0,1,2].map(x=>open.filter(o=>o.k===x&&o.end>i).length);k=n.indexOf(Math.min(...n))}
+    open.push({k,end:i+d});s[k].push(`<i>${i+1}${c}</i>`)});
+  el.innerHTML=`<h3>Send 9 requests</h3><div class="algo">${ALGO.map((a,i)=>`<button data-algo="${i}" aria-pressed="${i===algo}">${a[0]}</button>`).join('')}</div><div class="srv">${s.map((r,i)=>`<div>Server ${i+1}<p>${r.join('')}</p></div>`).join('')}</div><p>${ALGO[algo][1]} The number is the request, the letter is the client.</p>`;
+}
+
+$('lvl').onclick=e=>{const b=e.target.closest('[data-l]');if(b){cfg.l=b.dataset.l;save('cfg',cfg);home()}};
+$('cnt').onclick=e=>{const b=e.target.closest('[data-n]');if(b){cfg.n=+b.dataset.n;save('cfg',cfg);home()}};
+$('tiers').onclick=e=>{const b=e.target.closest('[data-t]');if(b&&pool(b.dataset.t).length)start(pool(b.dataset.t),b.dataset.t)};
+$('mix').onclick=()=>pool().length&&start(pool(),'Mixed quiz');
+$('chk').onclick=()=>{$('src').textContent='Checking…';check()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>18e5)check()});
+$('wrong').onclick=()=>start(wrongIds().map(i=>byId.get(i)),'Your mistakes');
+$('cont').onclick=ask;$('back').onclick=home;$('tq').onclick=home;$('tb').onclick=()=>show('toc');$('rtoc').onclick=()=>show('toc');$('rq').onclick=ask;
+$('find').oninput=toc;$('list').addEventListener('toggle',e=>{const i=+e.target.dataset.c;e.target.open?open.add(i):open.delete(i)},true);
+$('less').onclick=()=>{R.size=[3,0,1,3][R.size];save('book',R);size()};$('bigger').onclick=()=>{R.size=[1,2,2,0][R.size];save('book',R);size()};
+$('homeb').onclick=home;$('next').onclick=next;$('more').onclick=flip;
+$('again').onclick=()=>{const b=S.ids.filter((i,n)=>S.ans[n]!==byId.get(i).a);b.length?start(b.map(i=>byId.get(i)),'Your mistakes'):start(pool(),'Mixed quiz')};
+$('hintb').onclick=()=>{S.hint=!S.hint;save('session',S);hint()};
+$('opts').onclick=e=>{const b=e.target.closest('[data-k]');if(b)answer(+b.dataset.k)};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-algo]'),b=e.target.closest('[data-book]');
+  if(a){algo=+a.dataset.algo;document.querySelectorAll('.sim').forEach(sim)}else if(b)read(b.dataset.book)});
+$('card').onclick=e=>{const a=e.target.closest('[data-algo]');if(!a&&e.target.closest('[data-flip]'))flip()};
+$('reset').onclick=()=>{if($('reset').textContent.startsWith('Tap')){P={};S=null;save('progress',P);save('session',S);home()}else $('reset').textContent='Tap again to clear everything'};
+addEventListener('keydown',e=>{if($('quiz').hidden||e.ctrlKey||e.metaKey||e.altKey)return;
+  const i='1234'.indexOf(e.key);if(i>=0)answer(S.ord[S.at][i]);else if(e.key==='h')$('hintb').click();else if(e.key==='m')flip()});
+// Called by the Android back button. Returns true if the app used it.
+window.appBack=()=>{if(!$('read').hidden){phone()?show('toc'):home();return true}if(!$('toc').hidden){home();return true}if(!$('quiz').hidden){flipped&&innerWidth<680?flip():home();return true}if(!$('done').hidden){home();return true}return false};
+here?route(here):S&&S.at<S.ids.length&&S.ans.length?ask():home();
+check();
+}
+</script>
+</body>
+</html>
