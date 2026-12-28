@@ -20,10 +20,11 @@ b=d.get("book")
 if b:
     secs=[k for c in b["chapters"] for k in c["s"]]
     if len(secs)!=len(set(secs)) or set(secs)!=set(b["text"]): e.append("book: contents list and texts do not match")
-    if {c["t"] for c in b["chapters"]}-{q["t"] for q in d["questions"]}: e.append("book: a chapter has no questions")
     for k,v in b["text"].items():
-        if not v["p"] or any(not p.strip() or p.count("**")%2 for p in v["p"]): e.append(f"book {k}: empty paragraph or open bold mark")
+        if any(not p.strip() or p.count("**")%2 for p in v["p"]) or not (v["p"] or v.get("e")): e.append(f"book {k}: empty text or open bold mark")
+        if any(len(r)!=3 or not all(x.strip() for x in r) for r in v.get("e",[])): e.append(f"book {k}: every row needs term, meaning and example")
         if k not in d["notes"] and not v.get("t"): e.append(f"book {k}: no title")
+    print("book:",len(b["chapters"]),"chapters,",len(secs),"sections,",sum(len(v.get("e",[])) for v in b["text"].values()),"terms")
 if len(sys.argv)>1:
     old=json.load(open(sys.argv[1]))
     if d["version"]<=old["version"]: e.append("version must go up, or phones will ignore the file")

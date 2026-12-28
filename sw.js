@@ -1,6 +1,6 @@
 // Keeps a copy of the app on the phone so it opens without internet.
 // Online, the newest files always win. If the network takes over 4 seconds, the saved copy is shown.
-const NAME='design-quiz-1',FILES=['./','index.html','data.js','config.js','manifest.webmanifest','fonts/outfit.woff2','fonts/inter.woff2','icons/icon-192.png'];
+const NAME='design-quiz-2',FILES=['./','index.html','data.js','config.js','manifest.webmanifest','fonts/outfit.woff2','fonts/inter.woff2','icons/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(NAME).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==NAME&&x.startsWith('design-quiz-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

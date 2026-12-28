@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>System design quiz</title>
-<meta name="claude:search" content="A system design interview app with two parts: a 15-chapter book on the left, and a multiple-choice quiz of about 500 questions in three levels. Read a chapter, take its quiz, open a hint, or flip a card for more. Sky blue and white, with progress saved on the device. Also: HLD and LLD guide, textbook, practice test.">
+<meta name="claude:search" content="A system design interview app with two parts: 18 chapters of short notes on the left, and a multiple-choice quiz of about 500 questions in three levels. Read a chapter, take its quiz, open a hint, or flip a card for more. Sky blue and white, with progress saved on the device. Also: HLD and LLD guide, textbook, practice test.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Outfit;src:url(fonts/outfit.woff2) format("woff2");font-weight:100 900}
 @font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900}
-:root{color-scheme:light;--bg:#fff;--ink:#10223a;--soft:#4d5e74;--line:#c5d3e0;--sky:#4fb3e8;--onsky:#10223a;--pale:#e6f4fc;--hot:#ff7a1a;--ok:#0b7a53;--okbg:#e0f4ea;--no:#b92c22;--nobg:#fde8e5}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1726;--ink:#eaf3fb;--soft:#a5b8cb;--line:#2c435c;--sky:#17496b;--onsky:#eaf3fb;--pale:#132a40;--ok:#6fdcae;--okbg:#0f3a30;--no:#ff9f95;--nobg:#45201f}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#0b1726;--ink:#eaf3fb;--soft:#a5b8cb;--line:#2c435c;--sky:#17496b;--onsky:#eaf3fb;--pale:#132a40;--ok:#6fdcae;--okbg:#0f3a30;--no:#ff9f95;--nobg:#45201f}
+:root{color-scheme:light;--bg:#fff;--ink:#10223a;--soft:#4d5e74;--line:#c5d3e0;--sky:#4fb3e8;--onsky:#10223a;--pale:#e6f4fc;--hot:#ff7a1a;--eg:#0f6293;--ok:#0b7a53;--okbg:#e0f4ea;--no:#b92c22;--nobg:#fde8e5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1726;--ink:#eaf3fb;--soft:#a5b8cb;--line:#2c435c;--sky:#17496b;--onsky:#eaf3fb;--pale:#132a40;--eg:#86cdf3;--ok:#6fdcae;--okbg:#0f3a30;--no:#ff9f95;--nobg:#45201f}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1726;--ink:#eaf3fb;--soft:#a5b8cb;--line:#2c435c;--sky:#17496b;--onsky:#eaf3fb;--pale:#132a40;--eg:#86cdf3;--ok:#6fdcae;--okbg:#0f3a30;--no:#ff9f95;--nobg:#45201f}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:Outfit,system-ui,sans-serif;font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
@@ -225,6 +225,20 @@ legend{padding:0 0 6px;font-size:14px;font-weight:600}
 #txt .sim p{margin-bottom:0}
 #txt .say{background:var(--okbg);border-radius:12px;padding:13px 16px;margin:1.2em 0 0}
 #txt .say strong{display:block;font-size:14px;color:var(--ok)}
+#txt section{container-type:inline-size}
+.rows{margin:0}
+.rows>div{padding:.6em 0;border-top:1.5px solid var(--line);scroll-margin-top:60px}
+.rows>div:first-child{border-top:0}
+.rows dt{font-weight:680;line-height:1.4}
+.rows dd{margin:.1em 0 0;line-height:1.5}
+.rows em{display:block;font-style:normal;font-size:.9em;color:var(--eg);margin-top:.1em}
+.rows .hit{background:var(--pale);box-shadow:0 0 0 8px var(--pale);border-radius:4px}
+@container(min-width:440px){.rows>div{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);gap:18px}.rows dd{margin:0}}
+#txt .flow{display:flex;flex-wrap:wrap;gap:8px 0;max-width:none;padding:12px;background:none;border:1.5px solid var(--line);margin:0 0 .6em}
+#txt .flow div{justify-content:flex-start}
+#txt .flow div+div{margin:0;padding-left:30px}
+#txt .flow div+div::before{left:8px;top:50%;width:10px;height:0;border:0;border-top:2px solid var(--ink);margin-top:-1px}
+#txt .flow div+div::after{left:17px;top:50%;margin:-5px 0 0;border:5px solid transparent;border-left-color:var(--ink);border-right:0}
 #rend{background:var(--pale);padding-block:28px 36px}
 #rend h2{font-size:26px}
 #rend p{margin:6px 0 0}
@@ -277,7 +291,7 @@ const valid=d=>!!d&&d.format===1&&validBook(d.book)&&Number.isInteger(d.version)
   &&d.tiers.every(t=>Array.isArray(t)&&str(t[0])&&Array.isArray(t[1])&&t[1].every(str))
   &&Object.values(d.notes).every(n=>str(n.t)&&Array.isArray(n.f)&&n.f.every(f=>Array.isArray(f)&&f.every(str))&&Array.isArray(n.p)&&n.p.every(str))
   &&d.questions.every(q=>Number.isInteger(q.i)&&LV[q.l]&&q.l!=='A'&&str(q.t)&&str(q.q)&&str(q.h)&&Array.isArray(q.o)&&q.o.length>1&&q.o.length<5&&q.o.every(str)&&Number.isInteger(q.a)&&q.a>=0&&q.a<q.o.length);
-const validBook=b=>!b||(Array.isArray(b.chapters)&&!!b.text&&b.chapters.every(c=>str(c.t)&&str(c.i)&&Array.isArray(c.s)&&c.s.length&&c.s.every(k=>b.text[k]&&Array.isArray(b.text[k].p)&&b.text[k].p.every(str))));
+const validBook=b=>!b||(Array.isArray(b.chapters)&&!!b.text&&b.chapters.every(c=>str(c.t)&&str(c.i)&&Array.isArray(c.s)&&c.s.length&&c.s.every(k=>b.text[k]&&Array.isArray(b.text[k].p)&&b.text[k].p.every(str)&&(b.text[k].e??[]).every(e=>Array.isArray(e)&&e.length===3&&e.every(str)))));
 let waiting=null,note='',busy=false,last=0;
 function use(d){
   const old=byId;QUESTIONS=d.questions;NOTES=d.notes;BOOK=d.book??BUNDLE.book;VER=d.version;DATE=d.updated;byId=new Map(QUESTIONS.map(q=>[q.i,q]));
@@ -312,19 +326,20 @@ const mix=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.floor(Math.random()
 let here=location.hash.slice(1),R=load('book',{read:{},last:null,size:0}),open=new Set();
 const phone=()=>innerWidth<680;
 // One view at a time. The address keeps up, so the browser's back button works.
-function show(v,h=v){
+const HASH={home:'start',quiz:'practice',done:'result',toc:'book'};
+function show(v,h=HASH[v]){
   for(const x of['home','quiz','done','read','toc'])$(x).hidden=x!==v;
   document.body.classList.toggle('side',v!=='quiz'&&v!=='done');
   $('tabs').hidden=v!=='home'&&v!=='toc';$('tq').setAttribute('aria-pressed',v==='home');$('tb').setAttribute('aria-pressed',v==='toc');
-  if(!(h==='home'&&location.hash==='')&&location.hash.slice(1)!==h){here=h;location.hash=h}
+  if(!(h==='start'&&location.hash==='')&&location.hash.slice(1)!==h){here=h;location.hash=h}
   if(v!=='quiz'&&v!=='done')toc();
   scrollTo(0,0);
 }
 function route(h){
   if(h.startsWith('read-')&&BOOK.text[h.slice(5)])read(h.slice(5));
-  else if(h==='toc'&&phone())show('toc');
-  else if(h==='quiz'&&S&&S.at<S.ids.length)ask();
-  else if(h==='done'&&S&&S.at>=S.ids.length)finish();
+  else if(h==='book'&&phone())show('toc');
+  else if(h==='practice'&&S&&S.at<S.ids.length)ask();
+  else if(h==='result'&&S&&S.at>=S.ids.length)finish();
   else home();
 }
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h!==here){here=h;route(h)}});
@@ -392,15 +407,21 @@ function finish(){
 const rich=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 const flow=n=>n?`<div class="flow">${n.f.map(s=>`<div>${s.map(x=>`<span>${esc(x.replace('<->','↔'))}</span>`).join('')}</div>`).join('')}</div>`:'';
 const title=k=>BOOK.text[k].t||NOTES[k]?.t||k,chapOf=k=>BOOK.chapters.findIndex(c=>c.s.includes(k)),allSecs=()=>BOOK.chapters.flatMap(c=>c.s);
-const secBtn=(k,sub)=>`<button class="sec${R.read[k]?' read':''}" data-book="${k}" ${R.last===k&&here.startsWith('read-')?'aria-current="true"':''}><i></i><span>${esc(title(k))}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
+const words=x=>x.p.join(' ')+' '+(x.e||[]).map(e=>e.join(' ')).join(' ');
+const secBtn=(k,sub,row)=>`<button class="sec${R.read[k]?' read':''}" data-book="${k}" ${row>=0?`data-row="${row}"`:''} ${R.last===k&&here.startsWith('read-')?'aria-current="true"':''}><i></i><span>${esc(title(k))}${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
 function toc(){
   const all=allSecs(),done=all.filter(k=>R.read[k]).length,last=R.last&&BOOK.text[R.last]?R.last:null,go=last||all[0];
   $('bstat').textContent=`${done} of ${all.length} sections read`;$('bbar').style.width=done/all.length*100+'%';
   $('cread').innerHTML=last?`Continue reading<small>${esc(title(go))}</small>`:'Start reading';$('cread').dataset.book=go;
   const q=$('find').value.trim().toLowerCase();
   if(q){
-    const hit=all.map(k=>[title(k).toLowerCase().includes(q)?0:BOOK.text[k].p.join(' ').replaceAll('**','').toLowerCase().includes(q)?1:2,k]).filter(x=>x[0]<2).sort((a,b)=>a[0]-b[0]);
-    $('list').innerHTML=hit.length?hit.map(([,k])=>secBtn(k,BOOK.chapters[chapOf(k)].t)).join(''):'<p>Nothing found. Try one word, such as cache or lock.</p>';return}
+    // Titles first, then terms, then anything in the text
+    const hit=[];all.forEach(k=>{const x=BOOK.text[k],c=BOOK.chapters[chapOf(k)].t;
+      if(title(k).toLowerCase().includes(q))hit.push([0,secBtn(k,c)]);
+      (x.e||[]).forEach((e,n)=>{const t=e[0].toLowerCase(),s=t===q?-1:t.startsWith(q)?1:t.includes(q)?2:e.join(' ').toLowerCase().includes(q)?3:9;
+        if(s<9)hit.push([s,`<button class="sec" data-book="${k}" data-row="${n}"><span>${esc(e[0])}<small>${esc(title(k))}, ${esc(c)}</small></span></button>`])})});
+    hit.sort((a,b)=>a[0]-b[0]);
+    $('list').innerHTML=hit.length?hit.slice(0,40).map(h=>h[1]).join(''):'<p>Nothing found. Try one word, such as cache or lock.</p>';return}
   $('list').innerHTML=BOOK.chapters.map((c,i)=>`<details data-c="${i}" ${open.has(i)?'open':''}><summary>${i+1}. ${esc(c.t)}<small>${c.s.filter(k=>R.read[k]).length}/${c.s.length}</small></summary><div>${c.s.map(k=>secBtn(k)).join('')}</div></details>`).join('');
 }
 let timers=new Map();
@@ -412,15 +433,16 @@ function keepInView(){const t=$('toc'),e=t.querySelector('[aria-current]');if(!e
 // Marks the section on screen in the contents list
 const nowAt=new IntersectionObserver(es=>{const e=es.find(e=>e.isIntersecting);if(!e)return;const k=e.target.id.slice(2);
   R.last=k;save('book',R);document.querySelectorAll('#list .sec').forEach(b=>b.dataset.book===k?b.setAttribute('aria-current','true'):b.removeAttribute('aria-current'));keepInView()},{rootMargin:'-25% 0px -70%'});
-function read(k){
-  const i=chapOf(k),c=BOOK.chapters[i],t=c.s.map(k=>BOOK.text[k]),min=Math.max(1,Math.round(t.flatMap(x=>x.p).join(' ').split(' ').length/200)),nx=BOOK.chapters[i+1],n=pool(c.t).length;
+function read(k,row){
+  const i=chapOf(k),c=BOOK.chapters[i],t=c.s.map(k=>BOOK.text[k]),min=Math.max(1,Math.round(t.map(words).join(' ').split(' ').length/200)),nx=BOOK.chapters[i+1],n=pool(c.t).length;
   R.last=k;save('book',R);open.add(i);here='read-'+k;
   $('rn').textContent=`Chapter ${i+1} of ${BOOK.chapters.length}, about ${min} minutes`;$('rt').textContent=c.t;$('ri').textContent=c.i;
   $('txt').innerHTML=c.s.map(k=>{const x=BOOK.text[k];let h='',ul=[];const shut=()=>{if(ul.length)h+=`<ul>${ul.map(l=>`<li>${rich(l)}</li>`).join('')}</ul>`;ul=[]};
-    x.p.forEach((p,j)=>{if(p.startsWith('- '))ul.push(p.slice(2));else{shut();h+=`<p>${rich(p)}</p>`}if(j===0){shut();h+=flow(NOTES[k])}});shut();
-    return `<section id="s-${k}"><h2>${esc(title(k))}</h2>${h}${k==='lbalgo'?'<div class="sim"></div>':''}${x.say?`<p class="say"><strong>In the interview</strong>${rich(x.say)}</p>`:''}<span data-end="${k}"></span></section>`}).join('');
+    if(!x.p.length)h+=flow(NOTES[k]);x.p.forEach((p,j)=>{if(p.startsWith('- '))ul.push(p.slice(2));else{shut();h+=`<p>${rich(p)}</p>`}if(j===0){shut();h+=flow(NOTES[k])}});shut();
+    if(x.e?.length)h+=`<dl class="rows">${x.e.map(([a,b,c])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}<em>${esc(c)}</em></dd></div>`).join('')}</dl>`;
+    return `<section id="s-${k}"><h2>${esc(title(k))}</h2>${h}${k==='lbalgo'?'<div class="sim"></div>':''}${x.say?`<p class="say"><strong>Rule of thumb</strong>${rich(x.say)}</p>`:''}<span data-end="${k}"></span></section>`}).join('');
   document.querySelectorAll('#txt .sim').forEach(sim);
-  $('rs').textContent=n?`Now check what stayed with you. ${n} question${n>1?'s':''} on ${c.t}.`:'';
+  $('rs').textContent=n?`Now check what stayed with you. ${n} question${n>1?'s':''} on ${c.t}.`:'There is no quiz for this chapter yet.';
   $('rquiz').hidden=!n;$('rquiz').textContent='Quiz this chapter';$('rquiz').onclick=()=>start(pool(c.t),c.t);
   $('rnext').hidden=!nx;if(nx){$('rnext').textContent=`Next: ${nx.t}`;$('rnext').onclick=()=>read(nx.s[0])}
   $('rq').hidden=!(S&&S.at<S.ids.length);size();
@@ -428,7 +450,8 @@ function read(k){
   seenEnd.disconnect();document.querySelectorAll('[data-end]').forEach(e=>seenEnd.observe(e));
   $('rc').textContent=c.t;
   nowAt.disconnect();document.querySelectorAll('#txt section').forEach(e=>nowAt.observe(e));
-  if(k!==c.s[0])$('s-'+k).scrollIntoView();
+  const at=row!==undefined&&$('s-'+k).querySelectorAll('.rows>div')[row];
+  if(at){at.classList.add('hit');at.scrollIntoView({block:'center'})}else if(k!==c.s[0])$('s-'+k).scrollIntoView();
   keepInView();
 }
 const SZ=['17px','19px','21px','15.5px'];
@@ -462,7 +485,7 @@ $('again').onclick=()=>{const b=S.ids.filter((i,n)=>S.ans[n]!==byId.get(i).a);b.
 $('hintb').onclick=()=>{S.hint=!S.hint;save('session',S);hint()};
 $('opts').onclick=e=>{const b=e.target.closest('[data-k]');if(b)answer(+b.dataset.k)};
 document.addEventListener('click',e=>{const a=e.target.closest('[data-algo]'),b=e.target.closest('[data-book]');
-  if(a){algo=+a.dataset.algo;document.querySelectorAll('.sim').forEach(sim)}else if(b)read(b.dataset.book)});
+  if(a){algo=+a.dataset.algo;document.querySelectorAll('.sim').forEach(sim)}else if(b)read(b.dataset.book,b.dataset.row)});
 $('card').onclick=e=>{const a=e.target.closest('[data-algo]');if(!a&&e.target.closest('[data-flip]'))flip()};
 $('reset').onclick=()=>{if($('reset').textContent.startsWith('Tap')){P={};S=null;save('progress',P);save('session',S);home()}else $('reset').textContent='Tap again to clear everything'};
 addEventListener('keydown',e=>{if($('quiz').hidden||e.ctrlKey||e.metaKey||e.altKey)return;

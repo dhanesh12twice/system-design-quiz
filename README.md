@@ -21,6 +21,6 @@ To change something:
 | `h` | hint |
 | `n` | key of its "More to know" note and its book section |
 
-In `book`, `chapters` is the contents list and `text` holds each section: `p` is its paragraphs (`**bold**`, and `- ` starts a list item), `say` is the interview tip.
+In `book`, `chapters` is the contents list and `text` holds each section: `e` is its list of notes, each one `[term, one-line meaning, example]`, `say` is the rule of thumb, and `t` is the title if the section has no note of the same key.
 
 The other files are the web app: `index.html` (screens and logic), `data.js` (a copy of the questions for the first start), `config.js`, `sw.js` (offline use), `manifest.webmanifest`, `fonts` and `icons`.
